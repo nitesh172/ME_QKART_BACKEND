@@ -11,6 +11,10 @@ const bcrypt = require("bcryptjs");
  * @returns {Promise<User>}
  */
 
+const getUserById = async (id) => {
+  return User.findById(id);
+};
+
 // TODO: CRIO_TASK_MODULE_UNDERSTANDING_BASICS - Implement getUserByEmail(email)
 /**
  * Get user by email
@@ -18,6 +22,10 @@ const bcrypt = require("bcryptjs");
  * @param {string} email
  * @returns {Promise<User>}
  */
+
+const getUserByEmail = (email) => {
+  return User.findOne({ email });
+};
 
 // TODO: CRIO_TASK_MODULE_UNDERSTANDING_BASICS - Implement createUser(user)
 /**
@@ -42,4 +50,14 @@ const bcrypt = require("bcryptjs");
  * 200 status code on duplicate email - https://stackoverflow.com/a/53144807
  */
 
+const createUser = async (user) => {
+  if (await User.isEmailTaken(user.email)) {
+    throw new ApiError(httpStatus.OK, "Email already taken");
+  }
 
+  const newUser = await User.create(user);
+
+  return newUser;
+};
+
+module.exports = { getUserById, getUserByEmail, createUser };
