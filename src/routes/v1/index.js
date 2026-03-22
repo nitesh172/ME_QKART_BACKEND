@@ -15,7 +15,4 @@ router.use('/auth', authRoute)
 router.use("/products", productRoute);
 router.use("/cart", cartRoute);
 
-router.use("/products", productRoute);
-router.use("/cart", cartRoute);
-
 module.exports = router;

@@ -1,9 +1,8 @@
 const httpStatus = require("http-status");
-const { Cart, Product } = require("../models");
+const { Cart, Product, User } = require("../models");
 const ApiError = require("../utils/ApiError");
 const config = require("../config/config");
 
-// TODO: CRIO_TASK_MODULE_CART - Implement the Cart service methods
 
 /**
  * Fetches cart for a user
@@ -195,8 +194,55 @@ const deleteProductFromCart = async (user, productId) => {
   }
 
   cart.cartItems.splice(itemIndex, 1);
-  const updated = await cart.save();
-  return await Cart.findById(updated._id).populate("cartItems.product");
+
+  await cart.save();
+
+  return cart;
+};
+
+// TODO: CRIO_TASK_MODULE_TEST - Implement checkout function
+/**
+ * Checkout a users cart.
+ * On success, users cart must have no products.
+ *
+ * @param {User} user
+ * @returns {Promise}
+ * @throws {ApiError} when cart is invalid
+ */
+const checkout = async (user) => {
+  const cart = await Cart.findOne({ email: user.email });
+
+  if (!cart) {
+    throw new ApiError(httpStatus.NOT_FOUND, "User does not have a cart");
+  }
+  
+  if(cart.cartItems.length === 0) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "User's cart doesn't have any product");
+  }
+
+  const hasAddress = await user.hasSetNonDefaultAddress();
+
+  if (!hasAddress) {
+    throw new ApiError(httpStatus.BAD_REQUEST,"User address is not set");
+  }
+
+  let totalAmount = cart.cartItems.reduce((total, item) => {
+    return total + item.product.cost * item.quantity;
+  }, 0);
+
+  if(user.walletMoney < totalAmount) {
+    throw new ApiError(httpStatus.BAD_REQUEST,"User wallet balance is insufficient");
+  }
+
+  user.walletMoney -= totalAmount;
+
+  await user.save()
+
+  cart.cartItems = []
+
+  await cart.save();
+
+  return cart;
 };
 
 module.exports = {
@@ -204,4 +250,5 @@ module.exports = {
   addProductToCart,
   updateProductInCart,
   deleteProductFromCart,
+  checkout,
 };
